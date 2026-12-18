@@ -39,13 +39,10 @@
   <div id="msg"></div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.min.js"></script>
 <script>
-  // PASTE YOUR VALUES FROM SUPABASE HERE (Project Settings > API)
   const SUPABASE_URL = "https://vzgjnblchryovdfyfdax.supabase.co";
   const SUPABASE_KEY = "sb_publishable_i_ZbkFtl-d4P_uR3b57GfQ_1sMlBJy4";
 
-  const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
   const form = document.getElementById("form");
   const msg = document.getElementById("msg");
   const btn = document.getElementById("btn");
@@ -56,23 +53,37 @@
     msg.textContent = "Saving...";
     msg.className = "";
 
-    const { error } = await db.from("students").insert([{
-      name: document.getElementById("name").value.trim(),
-      age: Number(document.getElementById("age").value),
-      class: document.getElementById("class").value,
-      parent_name: document.getElementById("parent").value.trim(),
-      phone: document.getElementById("phone").value.trim()
-    }]);
+    try {
+      const res = await fetch(SUPABASE_URL + "/rest/v1/students", {
+        method: "POST",
+        headers: {
+          "apikey": SUPABASE_KEY,
+          "Content-Type": "application/json",
+          "Prefer": "return=minimal"
+        },
+        body: JSON.stringify({
+          name: document.getElementById("name").value.trim(),
+          age: Number(document.getElementById("age").value),
+          class: document.getElementById("class").value,
+          parent_name: document.getElementById("parent").value.trim(),
+          phone: document.getElementById("phone").value.trim()
+        })
+      });
 
-    if (error) {
+      if (res.ok) {
+        msg.className = "ok";
+        msg.textContent = "Registration successful. Thank you!";
+        form.reset();
+      } else {
+        const err = await res.json().catch(() => ({}));
+        msg.className = "err";
+        msg.textContent = err.code === "23505"
+          ? "This phone number is already registered."
+          : "Error: " + (err.message || res.status);
+      }
+    } catch (e2) {
       msg.className = "err";
-      msg.textContent = error.code === "23505"
-        ? "This phone number is already registered."
-        : "Error: " + error.message;
-    } else {
-      msg.className = "ok";
-      msg.textContent = "Registration successful. Thank you!";
-      form.reset();
+      msg.textContent = "Network error. Check your internet and try again.";
     }
     btn.disabled = false;
   });
