@@ -68,7 +68,7 @@
       msg.className = "err";
       msg.textContent = error.code === "23505"
         ? "This phone number is already registered."
-        : "Something went wrong. Please try again.";
+        : "Error: " + error.message;
     } else {
       msg.className = "ok";
       msg.textContent = "Registration successful. Thank you!";
